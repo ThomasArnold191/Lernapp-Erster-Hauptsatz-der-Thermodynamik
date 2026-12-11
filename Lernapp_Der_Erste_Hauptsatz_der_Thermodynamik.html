@@ -1,0 +1,1724 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thermodynamik-Labor: Der 1. Hauptsatz</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            heat: {
+              light: '#ffedd5',
+              DEFAULT: '#f97316',
+              dark: '#c2410c',
+              glow: 'rgba(249, 115, 22, 0.35)'
+            },
+            work: {
+              light: '#e0f2fe',
+              DEFAULT: '#0ea5e9',
+              dark: '#0369a1',
+              glow: 'rgba(14, 165, 233, 0.35)'
+            },
+            internal: {
+              light: '#ede9fe',
+              DEFAULT: '#8b5cf6',
+              dark: '#5b21b6',
+              glow: 'rgba(139, 92, 246, 0.35)'
+            },
+            lab: {
+              bg: '#0f172a',
+              card: '#1e293b',
+              border: '#334155',
+              text: '#f8fafc',
+              muted: '#94a3b8'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #0b1120;
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Glassmorphism & Card Elevations */
+    .lab-panel {
+      background: rgba(30, 41, 59, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(71, 85, 105, 0.5);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+    }
+
+    .glow-heat {
+      box-shadow: 0 0 18px rgba(249, 115, 22, 0.3);
+    }
+    .glow-work {
+      box-shadow: 0 0 18px rgba(14, 165, 233, 0.3);
+    }
+    .glow-internal {
+      box-shadow: 0 0 18px rgba(139, 92, 246, 0.3);
+    }
+
+    /* Animations */
+    @keyframes pulseSlow {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+    .animate-pulse-slow {
+      animation: pulseSlow 2.5s infinite ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
+      animation: fadeIn 0.35s ease-out forwards;
+    }
+
+    /* Canvas Wrapper */
+    #simCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 0.75rem;
+    }
+
+    /* Print Styles for Summary Sheet */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .lab-panel {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        color: #0f172a !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast / Message Banner (Ersatz für alert) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Header & Navigation Stepper -->
+  <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 sm:py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <!-- Brand / Title -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 via-purple-600 to-sky-500 flex items-center justify-center text-white font-bold shadow-lg">
+            <i class="fa-solid fa-fire-flame-curved text-lg"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">Thermodynamik-Labor</h1>
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Physik Kl. 10</span>
+            </div>
+            <p class="text-xs text-slate-400">Selbstständige Herleitung des 1. Hauptsatzes: <span class="font-mono text-purple-300">ΔU = Q + W</span></p>
+          </div>
+        </div>
+
+        <!-- Legend Badges -->
+        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+          <span class="px-2.5 py-1 rounded-lg bg-purple-500/15 text-purple-300 border border-purple-500/30 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-purple-400"></span> Innere Energie (U)
+          </span>
+          <span class="px-2.5 py-1 rounded-lg bg-orange-500/15 text-orange-300 border border-orange-500/30 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-orange-400"></span> Wärme (Q)
+          </span>
+          <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span> Arbeit (W)
+          </span>
+        </div>
+      </div>
+
+      <!-- 4-Station Progress Stepper -->
+      <nav aria-label="Lernpfad" class="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-2">
+        <button onclick="switchModule(1)" id="nav-step-1" class="step-btn group flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all bg-slate-800/90 border-purple-500 text-white">
+          <span id="badge-step-1" class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold bg-purple-600 text-white shrink-0">1</span>
+          <div class="min-w-0">
+            <div class="text-xs font-bold truncate">Vorwissen-Check</div>
+            <div class="text-[11px] text-slate-400 truncate">U, Q, W &amp; Kalorimetrie</div>
+          </div>
+        </button>
+
+        <button onclick="switchModule(2)" id="nav-step-2" class="step-btn group flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all bg-slate-900/60 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200">
+          <span id="badge-step-2" class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold bg-slate-800 text-slate-400 shrink-0">2</span>
+          <div class="min-w-0">
+            <div class="text-xs font-bold truncate">Gaszylinder-Labor</div>
+            <div class="text-[11px] text-slate-500 truncate">Simulation &amp; Experimente</div>
+          </div>
+        </button>
+
+        <button onclick="switchModule(3)" id="nav-step-3" class="step-btn group flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all bg-slate-900/60 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200">
+          <span id="badge-step-3" class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold bg-slate-800 text-slate-400 shrink-0">3</span>
+          <div class="min-w-0">
+            <div class="text-xs font-bold truncate">1. Hauptsatz herleiten</div>
+            <div class="text-[11px] text-slate-500 truncate">Vorzeichen &amp; Bilanzformel</div>
+          </div>
+        </button>
+
+        <button onclick="switchModule(4)" id="nav-step-4" class="step-btn group flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all bg-slate-900/60 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200">
+          <span id="badge-step-4" class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold bg-slate-800 text-slate-400 shrink-0">4</span>
+          <div class="min-w-0">
+            <div class="text-xs font-bold truncate">Meister-Challenge</div>
+            <div class="text-[11px] text-slate-500 truncate">Rechen-Transfer &amp; Merkblatt</div>
+          </div>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 sm:py-8">
+
+    <!-- ===================================================================== -->
+    <!-- STATION 1: AKTIVIERUNG & VORWISSEN                                    -->
+    <!-- ===================================================================== -->
+    <section id="module-1" class="module-section fade-in space-y-6">
+      <div class="lab-panel rounded-2xl p-6 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-700/80 pb-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Station 1 von 4 • Aktivierung</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Was weißt du bereits über Energie in der Wärmelehre?</h2>
+          </div>
+          <div class="bg-slate-900/90 border border-slate-700 px-4 py-2 rounded-xl text-xs text-slate-300">
+            <i class="fa-solid fa-compass text-purple-400 mr-1.5"></i> Ziel: Begriffe scharf trennen
+          </div>
+        </div>
+
+        <p class="text-slate-300 mt-4 leading-relaxed">
+          Im Alltag sagt man oft ungenau: <em>„Der Körper enthält viel Wärme.“</em> In der Physik unterscheiden wir streng zwischen der Energie, die <strong>in einem System gespeichert</strong> ist, und den beiden <strong>Prozessgrößen</strong>, mit denen diese Energie verändert werden kann.
+        </p>
+
+        <!-- Aufgabe 1A: Zuordnung der 3 Grundgrößen -->
+        <div class="mt-6 space-y-4">
+          <h3 class="text-lg font-bold text-white flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-purple-600/30 border border-purple-500 text-purple-300 text-xs flex items-center justify-center">A</span>
+            Ordne die physikalischen Definitionen den richtigen Fachbegriffen zu:
+          </h3>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Card 1 -->
+            <div class="bg-slate-900/75 border border-slate-700/80 rounded-xl p-4 flex flex-col justify-between gap-4">
+              <div>
+                <div class="text-xs font-semibold text-slate-400 uppercase mb-1">Aussage 1 (Zustandsgröße)</div>
+                <p class="text-sm text-slate-200 leading-relaxed">
+                  „Die gesamte ungeordnete kinetische Energie (Bewegung) und potenzielle Energie (Bindungskräfte) aller Teilchen innerhalb eines abgeschlossenen Systems.“
+                </p>
+              </div>
+              <div>
+                <label for="q1-select-1" class="block text-xs text-slate-400 mb-1">Passender Begriff:</label>
+                <select id="q1-select-1" onchange="checkStation1()" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                  <option value="">-- Bitte wählen --</option>
+                  <option value="U">Innere Energie U</option>
+                  <option value="Q">Wärme Q</option>
+                  <option value="W">Mechanische Arbeit W</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="bg-slate-900/75 border border-slate-700/80 rounded-xl p-4 flex flex-col justify-between gap-4">
+              <div>
+                <div class="text-xs font-semibold text-slate-400 uppercase mb-1">Aussage 2 (Prozessgröße)</div>
+                <p class="text-sm text-slate-200 leading-relaxed">
+                  „Energie, die allein aufgrund eines <strong>Temperaturunterschieds</strong> über eine Systemgrenze hinweg übertragen wird.“
+                </p>
+              </div>
+              <div>
+                <label for="q1-select-2" class="block text-xs text-slate-400 mb-1">Passender Begriff:</label>
+                <select id="q1-select-2" onchange="checkStation1()" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-orange-500">
+                  <option value="">-- Bitte wählen --</option>
+                  <option value="U">Innere Energie U</option>
+                  <option value="Q">Wärme Q</option>
+                  <option value="W">Mechanische Arbeit W</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Card 3 -->
+            <div class="bg-slate-900/75 border border-slate-700/80 rounded-xl p-4 flex flex-col justify-between gap-4">
+              <div>
+                <div class="text-xs font-semibold text-slate-400 uppercase mb-1">Aussage 3 (Prozessgröße)</div>
+                <p class="text-sm text-slate-200 leading-relaxed">
+                  „Energieübertragung über die Systemgrenze durch makroskopische Kräfte entlang eines Weges (z. B. Verschieben eines Kolbens oder Rühren).“
+                </p>
+              </div>
+              <div>
+                <label for="q1-select-3" class="block text-xs text-slate-400 mb-1">Passender Begriff:</label>
+                <select id="q1-select-3" onchange="checkStation1()" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                  <option value="">-- Bitte wählen --</option>
+                  <option value="U">Innere Energie U</option>
+                  <option value="Q">Wärme Q</option>
+                  <option value="W">Mechanische Arbeit W</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aufgabe 1B: Bekannte Formel Q = c * m * ΔT -->
+        <div class="mt-8 pt-6 border-t border-slate-700/80 space-y-4">
+          <h3 class="text-lg font-bold text-white flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-orange-600/30 border border-orange-500 text-orange-300 text-xs flex items-center justify-center">B</span>
+            Bekannte Formel reaktivieren: <span class="font-mono text-orange-400 bg-orange-500/10 px-2 py-0.5 rounded">Q = c · m · ΔT</span>
+          </h3>
+          <p class="text-sm text-slate-300">
+            Wird einem Stoff ohne Aggregatzustandsänderung Wärme zugeführt (und wird dabei keine Volumenarbeit verrichtet), gilt <span class="font-mono text-orange-300">Q = c · m · ΔT</span>. Überprüfe die Aussagen dazu:
+          </p>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-slate-900/75 border border-slate-700/80 rounded-xl p-4 space-y-2">
+              <label for="q1-select-4" class="text-sm font-medium text-slate-200 block">
+                1. Welche Einheit hat die spezifische Wärmekapazität <span class="font-mono text-orange-300">c</span> im SI-System?
+              </label>
+              <select id="q1-select-4" onchange="checkStation1()" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-orange-500">
+                <option value="">-- Einheit wählen --</option>
+                <option value="wrong1">J / (kg · m)</option>
+                <option value="correct">J / (kg · K)  bzw.  kJ / (kg · K)</option>
+                <option value="wrong2">W / (kg · °C)</option>
+              </select>
+            </div>
+
+            <div class="bg-slate-900/75 border border-slate-700/80 rounded-xl p-4 space-y-2">
+              <label for="q1-select-5" class="text-sm font-medium text-slate-200 block">
+                2. Ein Gas wird in einer isolierten Fahrradpumpe schnell zusammengepresst. Seine Temperatur steigt deutlich! Woher stammt die Energie?
+              </label>
+              <select id="q1-select-5" onchange="checkStation1()" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                <option value="">-- Erklärung wählen --</option>
+                <option value="wrong1">Durch Wärmezufuhr Q von außen durch die isolierte Wand.</option>
+                <option value="correct">Durch mechanische Kompressionsarbeit W am Gas (Q ≈ 0).</option>
+                <option value="wrong2">Die Energie entsteht aus dem Nichts, weil der Druck steigt.</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feedback & Weiter-Button -->
+        <div id="feedback-station-1" class="mt-6 hidden rounded-xl p-4 border"></div>
+
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-4">
+          <div class="text-xs text-slate-400">
+            <i class="fa-solid fa-circle-info text-slate-400 mr-1"></i> Alle 5 Auswahlfelder korrekt beantworten, um das Gaszylinder-Labor freizuschalten.
+          </div>
+          <button id="btn-next-1" onclick="switchModule(2)" disabled class="px-5 py-3 rounded-xl font-bold text-sm flex items-center gap-2 transition-all bg-slate-800 text-slate-500 cursor-not-allowed">
+            Weiter zu Station 2: Gaszylinder-Labor <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- STATION 2: INTERAKTIVES GASZYLINDER-LABOR                             -->
+    <!-- ===================================================================== -->
+    <section id="module-2" class="module-section hidden fade-in space-y-6">
+      <!-- Top Intro Banner -->
+      <div class="lab-panel rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Station 2 von 4 • Entdeckendes Experimentieren</span>
+            <h2 class="text-2xl font-extrabold text-white mt-0.5">Das ideale Gas im Zylinder-Labor</h2>
+            <p class="text-sm text-slate-300 mt-1">
+              Untersuche, wie sich die <strong>Innere Energie <span class="text-purple-400 font-mono">ΔU</span></strong> (mittlere kinetische Energie der Gasteilchen) ändert, wenn du Wärme <span class="text-orange-400 font-mono">Q</span> und mechanische Arbeit <span class="text-sky-400 font-mono">W</span> zuführst oder abführst.
+            </p>
+          </div>
+          <button onclick="resetSimulation()" class="self-start lg:self-center px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 flex items-center gap-2 transition">
+            <i class="fa-solid fa-rotate-left"></i> Ausgangszustand (T₀ = 300 K)
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Lab Grid: Left Simulation, Right Guided Tasks -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        
+        <!-- LEFT 7 COLS: Simulation & Controls -->
+        <div class="xl:col-span-7 space-y-4">
+          <div class="lab-panel rounded-2xl p-4 sm:p-5 space-y-4">
+            
+            <!-- Live Telemetry Strip -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-2.5">
+                <div class="text-[11px] text-slate-400 flex items-center justify-between">
+                  <span>Temperatur T</span>
+                  <i class="fa-solid fa-temperature-half text-rose-400"></i>
+                </div>
+                <div id="readout-temp" class="font-mono text-base sm:text-lg font-bold text-white mt-0.5">300 K</div>
+                <div id="readout-celsius" class="font-mono text-[11px] text-slate-400">27 °C</div>
+              </div>
+
+              <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-2.5">
+                <div class="text-[11px] text-slate-400 flex items-center justify-between">
+                  <span>Volumen V</span>
+                  <i class="fa-solid fa-arrows-left-right text-sky-400"></i>
+                </div>
+                <div id="readout-vol" class="font-mono text-base sm:text-lg font-bold text-white mt-0.5">2,00 L</div>
+                <div id="readout-pressure" class="font-mono text-[11px] text-slate-400">p = 100 kPa</div>
+              </div>
+
+              <div class="bg-slate-900/90 border border-purple-500/40 rounded-xl p-2.5">
+                <div class="text-[11px] text-purple-300 flex items-center justify-between">
+                  <span>Änderung ΔU</span>
+                  <span class="font-mono font-bold">U - U₀</span>
+                </div>
+                <div id="readout-du" class="font-mono text-base sm:text-lg font-bold text-purple-300 mt-0.5">0 J</div>
+                <div class="text-[11px] text-slate-400">Bilanz: Q + W</div>
+              </div>
+
+              <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-2.5">
+                <div class="text-[11px] text-slate-400 flex items-center justify-between">
+                  <span>Zylinderwand</span>
+                  <i id="wall-icon" class="fa-solid fa-fire text-orange-400"></i>
+                </div>
+                <div id="readout-wall" class="text-xs sm:text-sm font-bold text-emerald-400 mt-1">Diatherm</div>
+                <div id="readout-wall-sub" class="text-[10px] text-slate-400">Wärmeleitend</div>
+              </div>
+            </div>
+
+            <!-- Canvas Container -->
+            <div class="relative w-full h-64 sm:h-80 bg-slate-950 rounded-xl border border-slate-700/90 overflow-hidden shadow-inner">
+              <canvas id="simCanvas"></canvas>
+              <!-- Overlay status badge -->
+              <div id="sim-action-badge" class="absolute top-3 left-3 px-3 py-1 rounded-full bg-slate-900/85 border border-slate-700 text-xs font-medium text-slate-300 backdrop-blur-sm pointer-events-none">
+                Gleichgewicht: Keine Energieübertragung
+              </div>
+            </div>
+
+            <!-- Live Energy Balance Bars (ΔU = Q + W) -->
+            <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between text-xs font-bold">
+                <span class="text-slate-300">Live-Energiebilanz (seit Start / Reset)</span>
+                <span class="font-mono text-slate-400">ΔU = Q + W</span>
+              </div>
+
+              <!-- Bar Q -->
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <span class="text-orange-400 font-semibold"><i class="fa-solid fa-fire mr-1"></i> Übertragene Wärme Q</span>
+                  <span id="val-q" class="font-mono font-bold text-orange-300">0 J</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden relative">
+                  <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-slate-600 z-10"></div>
+                  <div id="bar-q" class="h-full bg-orange-500 transition-all duration-150" style="width: 0%; margin-left: 50%;"></div>
+                </div>
+              </div>
+
+              <!-- Bar W -->
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <span class="text-sky-400 font-semibold"><i class="fa-solid fa-compress mr-1"></i> Verrichtete Arbeit W</span>
+                  <span id="val-w" class="font-mono font-bold text-sky-300">0 J</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden relative">
+                  <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-slate-600 z-10"></div>
+                  <div id="bar-w" class="h-full bg-sky-500 transition-all duration-150" style="width: 0%; margin-left: 50%;"></div>
+                </div>
+              </div>
+
+              <!-- Bar ΔU -->
+              <div class="space-y-1 pt-1 border-t border-slate-800">
+                <div class="flex justify-between text-xs">
+                  <span class="text-purple-400 font-bold"><i class="fa-solid fa-bolt mr-1"></i> Änderung der inneren Energie ΔU</span>
+                  <span id="val-du" class="font-mono font-bold text-purple-300">0 J</span>
+                </div>
+                <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden relative">
+                  <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-slate-500 z-10"></div>
+                  <div id="bar-du" class="h-full bg-purple-500 transition-all duration-150" style="width: 0%; margin-left: 50%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive Control Deck -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <!-- Heat Controls -->
+              <div class="bg-slate-900/70 border border-orange-500/30 rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-orange-300 uppercase tracking-wide">1. Wärmezufuhr / -abfuhr</span>
+                  <button id="btn-toggle-adiabatic" onclick="toggleAdiabatic()" class="text-[11px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 transition">
+                    Isolierung: <strong id="adiabatic-state-label" class="text-emerald-400">AUS</strong>
+                  </button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button id="btn-heat-add" onclick="applyHeatPulse(250)" class="p-3 rounded-xl bg-orange-600 hover:bg-orange-500 active:scale-95 text-white font-bold text-xs flex flex-col items-center gap-1 transition shadow-md">
+                    <i class="fa-solid fa-fire text-base"></i>
+                    <span>Brenner (+250 J)</span>
+                  </button>
+                  <button id="btn-heat-sub" onclick="applyHeatPulse(-250)" class="p-3 rounded-xl bg-cyan-700 hover:bg-cyan-600 active:scale-95 text-white font-bold text-xs flex flex-col items-center gap-1 transition shadow-md">
+                    <i class="fa-solid fa-snowflake text-base"></i>
+                    <span>Eisbad (-250 J)</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Mechanical Work Controls -->
+              <div class="bg-slate-900/70 border border-sky-500/30 rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-sky-300 uppercase tracking-wide">2. Kolben bewegen (Arbeit)</span>
+                  <span class="text-[11px] text-slate-400">Volumenarbeit</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button id="btn-work-compress" onclick="applyWorkPulse(250)" class="p-3 rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-95 text-white font-bold text-xs flex flex-col items-center gap-1 transition shadow-md">
+                    <i class="fa-solid fa-arrow-left text-base"></i>
+                    <span>Komprimieren (+250 J)</span>
+                  </button>
+                  <button id="btn-work-expand" onclick="applyWorkPulse(-250)" class="p-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-bold text-xs flex flex-col items-center gap-1 transition shadow-md">
+                    <i class="fa-solid fa-arrow-right text-base"></i>
+                    <span>Expandieren (-250 J)</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT 5 COLS: 3 Guided Research Tasks -->
+        <div class="xl:col-span-5 space-y-4">
+          <div class="lab-panel rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+              <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+                <i class="fa-solid fa-flask text-purple-400"></i> Forscheraufträge im Labor
+              </h3>
+              <span id="lab-tasks-progress" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-800 text-purple-300 border border-purple-500/30">0 / 3 erledigt</span>
+            </div>
+
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Führe die drei Experimente nacheinander in der Simulation links durch und halte deine Beobachtungen fest.
+            </p>
+
+            <!-- Forscherauftrag 1 -->
+            <div id="exp-card-1" class="bg-slate-900/80 border border-slate-700 rounded-xl p-4 space-y-3 transition-all">
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-xs font-bold text-orange-400 uppercase">Experiment 1: Isochore Erwärmung</span>
+                <span id="exp-badge-1" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-400">Offen</span>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Klicke <strong>2× auf „Brenner (+250 J)“</strong>, ohne den Kolben zu bewegen (<span class="font-mono">W = 0 J</span>). Beobachte die Teilchengeschwindigkeit und Temperatur.
+              </p>
+              <div class="space-y-1.5">
+                <label for="exp-q-1" class="text-xs font-medium text-slate-200 block">Was passiert beim Stoß der Teilchen und mit <span class="font-mono text-purple-300">ΔU</span>?</label>
+                <select id="exp-q-1" onchange="verifyExperiment(1)" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-orange-500">
+                  <option value="">-- Beobachtung auswählen --</option>
+                  <option value="wrong1">Die Teilchen werden langsamer, ΔU sinkt um 500 J.</option>
+                  <option value="correct">Die Teilchen werden schneller (T steigt), ΔU steigt um +500 J (= Q).</option>
+                  <option value="wrong2">Die Teilchengeschwindigkeit bleibt gleich, nur der Kolben bewegt sich.</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Forscherauftrag 2 -->
+            <div id="exp-card-2" class="bg-slate-900/80 border border-slate-700 rounded-xl p-4 space-y-3 transition-all">
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-xs font-bold text-sky-400 uppercase">Experiment 2: Adiabatische Kompression</span>
+                <span id="exp-badge-2" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-400">Offen</span>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Klicke auf <strong>Reset</strong>, schalte die <strong>Isolierung auf AN</strong> (<span class="font-mono">Q = 0 J</span>) und klicke <strong>2× auf „Komprimieren (+250 J)“</strong>.
+              </p>
+              <div class="space-y-1.5">
+                <label for="exp-q-2" class="text-xs font-medium text-slate-200 block">Warum steigt die Temperatur, obwohl gar kein Brenner aktiv war?</label>
+                <select id="exp-q-2" onchange="verifyExperiment(2)" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-sky-500">
+                  <option value="">-- Erklärung auswählen --</option>
+                  <option value="correct">Der bewegte Kolben überträgt beim Stoß Impuls/Energie auf die Teilchen (W &gt; 0 ⇒ ΔU &gt; 0).</option>
+                  <option value="wrong1">Durch die Isolierung entsteht Reibungswärme von außen.</option>
+                  <option value="wrong2">Weil das Volumen kleiner wird, sinkt die innere Energie.</option>
+                </select>
+              </div>
+              <div class="bg-slate-950/70 border border-slate-800 rounded-lg p-2.5 text-[11px] text-slate-400">
+                <i class="fa-solid fa-lightbulb text-amber-400 mr-1"></i> <strong>Historischer Bezug (James P. Joule, 1843):</strong> Joule zeigte mit einem Schaufelrad-Rührwerk in Wasser, dass mechanische Arbeit <span class="font-mono text-sky-300">W</span> dieselbe Temperaturerhöhung bewirkt wie Wärmezufuhr <span class="font-mono text-orange-300">Q</span>!
+              </div>
+            </div>
+
+            <!-- Forscherauftrag 3 -->
+            <div id="exp-card-3" class="bg-slate-900/80 border border-slate-700 rounded-xl p-4 space-y-3 transition-all">
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-xs font-bold text-purple-400 uppercase">Experiment 3: Gleichzeitige Prozesse (ΔU = 0)</span>
+                <span id="exp-badge-3" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-400">Offen</span>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Klicke auf <strong>Reset</strong> (Isolierung AUS). Führe <strong>+500 J Wärme</strong> (2× Brenner) zu und lasse das Gas gleichzeitig <strong>expandieren (-500 J Arbeit</strong>, 2× Expandieren).
+              </p>
+              <div class="space-y-1.5">
+                <label for="exp-q-3" class="text-xs font-medium text-slate-200 block">Welche Gesamtänderung <span class="font-mono text-purple-300">ΔU</span> ergibt sich am Ende?</label>
+                <select id="exp-q-3" onchange="verifyExperiment(3)" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-purple-500">
+                  <option value="">-- Bilanz auswählen --</option>
+                  <option value="wrong1">ΔU = +1000 J, weil beides Energieprozesse sind.</option>
+                  <option value="correct">ΔU = 0 J (isotherm), da zugeführte Wärme (+500 J) komplett für Expansionsarbeit (-500 J) verbraucht wird.</option>
+                  <option value="wrong2">ΔU = -500 J, weil Expansion immer abkühlt.</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Next Step Button -->
+            <div class="pt-2 flex justify-end">
+              <button id="btn-next-2" onclick="switchModule(3)" disabled class="w-full py-3 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all bg-slate-800 text-slate-500 cursor-not-allowed">
+                Weiter zu Station 3: Gesetzmäßigkeit formulieren <i class="fa-solid fa-arrow-right"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- STATION 3: VORZEICHENKONVENTION & 1. HAUPTSATZ HERLEITEN              -->
+    <!-- ===================================================================== -->
+    <section id="module-3" class="module-section hidden fade-in space-y-6">
+      <div class="lab-panel rounded-2xl p-6 sm:p-8 space-y-8">
+        
+        <div class="border-b border-slate-700/80 pb-5">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Station 3 von 4 • Erkenntnissicherung &amp; Formalisierung</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Vom Experiment zum 1. Hauptsatz der Thermodynamik</h2>
+          <p class="text-sm text-slate-300 mt-2">
+            In Station 2 hast du gesehen, dass sich die Innere Energie <span class="font-mono text-purple-300">ΔU</span> sowohl durch Wärme <span class="font-mono text-orange-300">Q</span> als auch durch mechanische Arbeit <span class="font-mono text-sky-300">W</span> ändern lässt. Jetzt legen wir die physikalische Vorzeichenkonvention fest.
+          </p>
+        </div>
+
+        <!-- Step 3A: Vorzeichen-Matrix (Egoistische Sichtweise des Systems) -->
+        <div class="space-y-4">
+          <h3 class="text-lg font-bold text-white flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-emerald-600/30 border border-emerald-500 text-emerald-300 text-xs flex items-center justify-center">1</span>
+            Die „egoistische“ Sichtweise des Systems (Vorzeichenregeln)
+          </h3>
+          <p class="text-sm text-slate-300">
+            In der Physik betrachten wir die Energiebilanz <strong>immer aus Sicht des eingeschlossenen Systems (z. B. des Gases)</strong>: Alles, was das System reicher an innerer Energie macht, erhält ein <strong>Pluszeichen (+)</strong>. Alles, was dem System Energie entzieht, erhält ein <strong>Minuszeichen (-)</strong>.
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <!-- Sign 1 -->
+            <div class="bg-slate-900/80 border border-orange-500/30 rounded-xl p-4 space-y-2">
+              <div class="text-xs font-bold text-orange-400">Wärme wird zugeführt</div>
+              <p class="text-xs text-slate-400">z. B. durch einen Brenner oder ein heißes Wasserbad.</p>
+              <select id="sign-1" onchange="checkStation3()" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-2 text-xs font-mono text-white">
+                <option value="">Vorzeichen wählen...</option>
+                <option value="pos">Q &gt; 0 (positiv)</option>
+                <option value="neg">Q &lt; 0 (negativ)</option>
+              </select>
+            </div>
+
+            <!-- Sign 2 -->
+            <div class="bg-slate-900/80 border border-orange-500/30 rounded-xl p-4 space-y-2">
+              <div class="text-xs font-bold text-orange-400">Wärme wird abgeführt</div>
+              <p class="text-xs text-slate-400">Das System gibt Wärme an ein kälteres Eisbad ab.</p>
+              <select id="sign-2" onchange="checkStation3()" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-2 text-xs font-mono text-white">
+                <option value="">Vorzeichen wählen...</option>
+                <option value="pos">Q &gt; 0 (positiv)</option>
+                <option value="neg">Q &lt; 0 (negativ)</option>
+              </select>
+            </div>
+
+            <!-- Sign 3 -->
+            <div class="bg-slate-900/80 border border-sky-500/30 rounded-xl p-4 space-y-2">
+              <div class="text-xs font-bold text-sky-400">Kompression (Arbeit AM System)</div>
+              <p class="text-xs text-slate-400">Von außen wird der Kolben eingedrückt (<span class="font-mono">ΔV &lt; 0</span>).</p>
+              <select id="sign-3" onchange="checkStation3()" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-2 text-xs font-mono text-white">
+                <option value="">Vorzeichen wählen...</option>
+                <option value="pos">W &gt; 0 (positiv)</option>
+                <option value="neg">W &lt; 0 (negativ)</option>
+              </select>
+            </div>
+
+            <!-- Sign 4 -->
+            <div class="bg-slate-900/80 border border-sky-500/30 rounded-xl p-4 space-y-2">
+              <div class="text-xs font-bold text-sky-400">Expansion (Arbeit VOM System)</div>
+              <p class="text-xs text-slate-400">Das Gas dehnt sich aus und schiebt den Kolben weg (<span class="font-mono">ΔV &gt; 0</span>).</p>
+              <select id="sign-4" onchange="checkStation3()" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-2 text-xs font-mono text-white">
+                <option value="">Vorzeichen wählen...</option>
+                <option value="pos">W &gt; 0 (positiv)</option>
+                <option value="neg">W &lt; 0 (negativ)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3B: Gleichungs-Baukasten -->
+        <div class="pt-6 border-t border-slate-700/80 space-y-4">
+          <h3 class="text-lg font-bold text-white flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-purple-600/30 border border-purple-500 text-purple-300 text-xs flex items-center justify-center">2</span>
+            Formuliere den 1. Hauptsatz der Thermodynamik
+          </h3>
+
+          <!-- Interactive Equation Constructor -->
+          <div class="bg-slate-950/90 border border-purple-500/40 rounded-2xl p-6 flex flex-col items-center justify-center gap-4">
+            <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Mathematische Formulierung (Physik-Konvention)</div>
+            <div class="flex flex-wrap items-center justify-center gap-3 text-xl sm:text-2xl font-mono font-bold">
+              <select id="eq-left" onchange="checkStation3()" aria-label="Linke Seite der Gleichung" class="bg-purple-950/80 border-2 border-purple-500 text-purple-200 rounded-xl px-4 py-2 focus:outline-none">
+                <option value="">?</option>
+                <option value="dU">ΔU</option>
+                <option value="Q">Q</option>
+                <option value="T">ΔT</option>
+              </select>
+
+              <span class="text-slate-300">=</span>
+
+              <select id="eq-mid" onchange="checkStation3()" aria-label="Erster Summand" class="bg-orange-950/80 border-2 border-orange-500 text-orange-200 rounded-xl px-4 py-2 focus:outline-none">
+                <option value="">?</option>
+                <option value="Q">Q</option>
+                <option value="c">c · m</option>
+              </select>
+
+              <select id="eq-op" onchange="checkStation3()" aria-label="Rechenzeichen" class="bg-slate-800 border-2 border-slate-600 text-white rounded-xl px-3 py-2 focus:outline-none">
+                <option value="">?</option>
+                <option value="plus">+</option>
+                <option value="minus">-</option>
+                <option value="mult">·</option>
+              </select>
+
+              <select id="eq-right" onchange="checkStation3()" aria-label="Zweiter Summand" class="bg-sky-950/80 border-2 border-sky-500 text-sky-200 rounded-xl px-4 py-2 focus:outline-none">
+                <option value="">?</option>
+                <option value="W">W</option>
+                <option value="p">p</option>
+              </select>
+            </div>
+            <p class="text-xs text-slate-400 text-center max-w-xl">
+              Mit dieser Konvention (zugeführte Energien sind positiv) lautet die Bilanzgleichung besonders symmetrisch.
+            </p>
+          </div>
+
+          <!-- Cloze Text Formulation -->
+          <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-5 leading-loose text-sm sm:text-base text-slate-200">
+            <div class="text-xs font-bold uppercase text-purple-400 mb-2">Merksatz in Worten vervollständigen:</div>
+            „Die Änderung der
+            <select id="cloze-1" onchange="checkStation3()" class="bg-slate-800 border border-slate-600 rounded px-2 py-1 text-purple-300 font-semibold mx-1">
+              <option value="">[Begriff 1]</option>
+              <option value="U">inneren Energie ΔU</option>
+              <option value="T">Temperatur ΔT</option>
+            </select>
+            eines geschlossenen Systems ist gleich der Summe aus der über die Systemgrenze übertragenen
+            <select id="cloze-2" onchange="checkStation3()" class="bg-slate-800 border border-slate-600 rounded px-2 py-1 text-orange-300 font-semibold mx-1">
+              <option value="">[Begriff 2]</option>
+              <option value="Q">Wärme Q</option>
+              <option value="c">Wärmekapazität c</option>
+            </select>
+            und der verrichteten
+            <select id="cloze-3" onchange="checkStation3()" class="bg-slate-800 border border-slate-600 rounded px-2 py-1 text-sky-300 font-semibold mx-1">
+              <option value="">[Begriff 3]</option>
+              <option value="W">mechanischen Arbeit W</option>
+              <option value="F">Kraft F</option>
+            </select>.
+            Damit ist der 1. Hauptsatz die thermodynamische Form des allgemeinen
+            <select id="cloze-4" onchange="checkStation3()" class="bg-slate-800 border border-slate-600 rounded px-2 py-1 text-emerald-300 font-semibold mx-1">
+              <option value="">[Prinzip]</option>
+              <option value="energy">Energieerhaltungssatzes</option>
+              <option value="entropy">Trägheitssatzes</option>
+            </select>.“
+          </div>
+
+          <!-- Experten-Hinweisbox: Abgrenzung zur Technik / Chemie -->
+          <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 flex gap-3 items-start">
+            <i class="fa-solid fa-graduation-cap text-amber-400 text-lg mt-0.5"></i>
+            <div class="text-xs text-slate-300 space-y-1">
+              <div class="font-bold text-amber-300">Profi-Wissen für Klausuren &amp; Formelsammlungen:</div>
+              <p>
+                In der <strong>Physik (und Chemie nach IUPAC)</strong> verwendet man <span class="font-mono text-white bg-slate-800 px-1.5 py-0.5 rounded">ΔU = Q + W</span>, wobei <span class="font-mono">W &gt; 0</span> die <em>am System verrichtete</em> Arbeit (Kompression) ist.
+                In den <strong>Ingenieurwissenschaften / Maschinenbau</strong> (z. B. bei Dampfmaschinen) definiert man manchmal <span class="font-mono">W_ab</span> als die <em>vom Motor abgegebene</em> Arbeit; dann steht dort <span class="font-mono text-slate-300">ΔU = Q - W_ab</span>. Achte bei jeder Aufgabe genau auf das Vorzeichen!
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feedback & Next Button -->
+        <div id="feedback-station-3" class="hidden rounded-xl p-4 border"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
+          <button onclick="switchModule(2)" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold flex items-center gap-2 transition">
+            <i class="fa-solid fa-arrow-left"></i> Zurück zum Labor
+          </button>
+          <button id="btn-next-3" onclick="switchModule(4)" disabled class="px-5 py-3 rounded-xl font-bold text-sm flex items-center gap-2 transition-all bg-slate-800 text-slate-500 cursor-not-allowed">
+            Weiter zu Station 4: Meister-Challenge <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- STATION 4: MEISTER-CHALLENGE & RECHEN-TRANSFER                        -->
+    <!-- ===================================================================== -->
+    <section id="module-4" class="module-section hidden fade-in space-y-6">
+      <div class="lab-panel rounded-2xl p-6 sm:p-8 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-700/80 pb-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Station 4 von 4 • Transfer &amp; Berechnung</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Meister-Challenge: 1. Hauptsatz anwenden</h2>
+            <p class="text-sm text-slate-300 mt-1">
+              Kombiniere <span class="font-mono text-purple-300">ΔU = Q + W</span> mit deinem Vorwissen <span class="font-mono text-orange-300">Q = c · m · ΔT</span>. Achte exakt auf die Vorzeichen!
+            </p>
+          </div>
+          <div class="bg-slate-900 border border-slate-700 px-4 py-2.5 rounded-xl text-right">
+            <div class="text-[11px] text-slate-400">Gelöste Challenges</div>
+            <div id="challenge-score" class="font-mono text-lg font-extrabold text-amber-400">0 / 4</div>
+          </div>
+        </div>
+
+        <!-- Grid of 4 Challenges -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6" id="challenges-container">
+          <!-- Rendered dynamically via JS for clean state & hint handling -->
+        </div>
+
+        <!-- Summary / Certificate Card (Unlocks when >= 3 or 4 challenges solved, or viewable after completion) -->
+        <div id="final-summary-card" class="hidden mt-8 bg-gradient-to-br from-slate-900 via-purple-950/40 to-slate-900 border-2 border-purple-500/60 rounded-2xl p-6 sm:p-8 space-y-6 shadow-2xl">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-purple-500/30 pb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-purple-600 flex items-center justify-center text-white text-xl shadow-lg">
+                <i class="fa-solid fa-award"></i>
+              </div>
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-purple-300">Lernziel erreicht • Merkblatt</span>
+                <h3 class="text-xl sm:text-2xl font-extrabold text-white">Der 1. Hauptsatz der Thermodynamik</h3>
+              </div>
+            </div>
+            <div class="flex gap-2 no-print">
+              <button onclick="copySummaryToClipboard()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-white flex items-center gap-1.5 transition">
+                <i class="fa-regular fa-copy"></i> Text kopieren
+              </button>
+              <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-print"></i> Drucken / PDF
+              </button>
+            </div>
+          </div>
+
+          <div id="summary-content-text" class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+            <div class="space-y-3">
+              <h4 class="font-bold text-purple-300 uppercase text-xs tracking-wider">1. Grundgesetz &amp; Bedeutung</h4>
+              <div class="bg-slate-950/80 border border-purple-500/40 rounded-xl p-4 font-mono text-center text-xl font-extrabold text-white">
+                ΔU = Q + W
+              </div>
+              <p class="text-slate-300 leading-relaxed text-xs">
+                Die Änderung der <strong>inneren Energie ΔU</strong> (Zustandsgröße) eines geschlossenen Systems entspricht der Summe aus der zugeführten <strong>Wärme Q</strong> und der am System verrichteten <strong>mechanischen Arbeit W</strong> (Prozessgrößen). Es ist ein <em>Perpetuum mobile 1. Art</em> unmöglich.
+              </p>
+            </div>
+
+            <div class="space-y-3">
+              <h4 class="font-bold text-emerald-300 uppercase text-xs tracking-wider">2. Vorzeichen &amp; Spezialfälle</h4>
+              <ul class="space-y-2 text-xs text-slate-300">
+                <li class="flex items-start gap-2">
+                  <span class="font-mono font-bold text-orange-400 shrink-0">Q &gt; 0:</span>
+                  <span>Wärmezufuhr in das System (<span class="font-mono">Q &lt; 0</span>: Wärmeabgabe).</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="font-mono font-bold text-sky-400 shrink-0">W &gt; 0:</span>
+                  <span>Kompression / Arbeit <em>am</em> System (<span class="font-mono">W &lt; 0</span>: Expansion / Arbeit <em>vom</em> System).</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="font-mono font-bold text-purple-400 shrink-0">Isochor (W = 0):</span>
+                  <span>Konstantes Volumen ⇒ <span class="font-mono">ΔU = Q = c · m · ΔT</span>.</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="font-mono font-bold text-amber-400 shrink-0">Adiabatisch (Q = 0):</span>
+                  <span>Thermisch isoliert ⇒ <span class="font-mono">ΔU = W</span> (z. B. schnelle Kompression erwärmt Gas).</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="font-mono font-bold text-emerald-400 shrink-0">Isotherm (ΔU = 0):</span>
+                  <span>Konstante Temperatur (ideales Gas) ⇒ <span class="font-mono">Q = -W</span>.</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 py-4 px-4 text-center text-xs text-slate-500 no-print">
+    Interaktive Physik-Lernumgebung • Sekundarstufe I / Übergang Sek II (Gymnasium Klasse 10)
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT APPLICATION LOGIC & PARTICLE SIMULATION                    -->
+  <!-- ===================================================================== -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. GLOBAL STATE & NAVIGATION
+    // -------------------------------------------------------------------------
+    const appState = {
+      currentModule: 1,
+      completedModules: {
+        1: false,
+        2: false,
+        3: false,
+        4: false
+      },
+      expCompleted: {
+        1: false,
+        2: false,
+        3: false
+      },
+      challengesSolved: {
+        1: false,
+        2: false,
+        3: false,
+        4: false
+      }
+    };
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500 text-emerald-200',
+        warning: 'bg-amber-950/95 border-amber-500 text-amber-200',
+        error: 'bg-rose-950/95 border-rose-500 text-rose-200',
+        info: 'bg-slate-900/95 border-purple-500 text-slate-200'
+      };
+      const icons = {
+        success: 'fa-circle-check text-emerald-400',
+        warning: 'fa-triangle-exclamation text-amber-400',
+        error: 'fa-circle-xmark text-rose-400',
+        info: 'fa-circle-info text-purple-400'
+      };
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl text-xs font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-base shrink-0"></i><span>${message}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function switchModule(moduleNum) {
+      appState.currentModule = moduleNum;
+
+      // Hide all sections
+      document.querySelectorAll('.module-section').forEach(sec => {
+        sec.classList.add('hidden');
+      });
+
+      // Show selected section
+      const target = document.getElementById(`module-${moduleNum}`);
+      if (target) {
+        target.classList.remove('hidden');
+      }
+
+      // Update Stepper UI
+      for (let i = 1; i <= 4; i++) {
+        const btn = document.getElementById(`nav-step-${i}`);
+        const badge = document.getElementById(`badge-step-${i}`);
+        const isCurrent = (i === moduleNum);
+        const isDone = appState.completedModules[i];
+
+        if (isCurrent) {
+          btn.className = 'step-btn group flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all bg-slate-800 border-purple-500 text-white shadow-md';
+          badge.className = 'w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold bg-purple-600 text-white shrink-0';
+        } else if (isDone) {
+          btn.className = 'step-btn group flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all bg-emerald-950/30 border-emerald-500/40 text-emerald-100 hover:border-emerald-400';
+          badge.className = 'w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold bg-emerald-600 text-white shrink-0';
+          badge.innerHTML = '<i class="fa-solid fa-check"></i>';
+        } else {
+          btn.className = 'step-btn group flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all bg-slate-900/60 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200';
+          badge.className = 'w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold bg-slate-800 text-slate-400 shrink-0';
+          badge.textContent = i;
+        }
+      }
+
+      if (moduleNum === 2) {
+        resizeCanvas();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function markModuleCompleted(num) {
+      if (!appState.completedModules[num]) {
+        appState.completedModules[num] = true;
+        const badge = document.getElementById(`badge-step-${num}`);
+        if (badge && appState.currentModule !== num) {
+          badge.innerHTML = '<i class="fa-solid fa-check"></i>';
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. STATION 1: VORWISSEN-CHECK
+    // -------------------------------------------------------------------------
+    function checkStation1() {
+      const s1 = document.getElementById('q1-select-1').value;
+      const s2 = document.getElementById('q1-select-2').value;
+      const s3 = document.getElementById('q1-select-3').value;
+      const s4 = document.getElementById('q1-select-4').value;
+      const s5 = document.getElementById('q1-select-5').value;
+
+      const feedback = document.getElementById('feedback-station-1');
+      const nextBtn = document.getElementById('btn-next-1');
+
+      // Only evaluate once all 5 are touched
+      if (!s1 || !s2 || !s3 || !s4 || !s5) {
+        feedback.classList.add('hidden');
+        return;
+      }
+
+      const allCorrect = (s1 === 'U' && s2 === 'Q' && s3 === 'W' && s4 === 'correct' && s5 === 'correct');
+      feedback.classList.remove('hidden');
+
+      if (allCorrect) {
+        feedback.className = 'mt-6 rounded-xl p-4 border bg-emerald-950/60 border-emerald-500/50 text-emerald-200 text-sm flex items-start gap-3';
+        feedback.innerHTML = `
+          <i class="fa-solid fa-circle-check text-emerald-400 text-lg mt-0.5"></i>
+          <div>
+            <div class="font-bold text-emerald-300">Perfekt! Dein Vorwissen sitzt.</div>
+            <p class="text-xs text-emerald-100/90 mt-1">
+              Du unterscheidest sauber zwischen der Zustandsgröße <strong>U</strong> und den beiden Prozessgrößen <strong>Q</strong> und <strong>W</strong>. Jetzt kannst du im virtuellen Gaszylinder selbst erforschen, wie sie zusammenhängen!
+            </p>
+          </div>
+        `;
+        nextBtn.disabled = false;
+        nextBtn.className = 'px-5 py-3 rounded-xl font-bold text-sm flex items-center gap-2 transition-all bg-purple-600 hover:bg-purple-500 text-white shadow-lg cursor-pointer';
+        markModuleCompleted(1);
+      } else {
+        let hints = [];
+        if (s1 !== 'U' || s2 !== 'Q' || s3 !== 'W') {
+          hints.push('Prüfe in Teil A die Zuordnung: Die Energie IM System ist U, Temperaturunterschiede treiben Q an, Kräfte entlang eines Weges verrichten W.');
+        }
+        if (s4 !== 'correct') {
+          hints.push('Stelle Q = c · m · ΔT nach c um: c = Q / (m · ΔT).');
+        }
+        if (s5 !== 'correct') {
+          hints.push('Bei einer isolierten Fahrradpumpe kann keine Wärme Q fließen – der Kolben drückt das Gas zusammen.');
+        }
+
+        feedback.className = 'mt-6 rounded-xl p-4 border bg-amber-950/60 border-amber-500/50 text-amber-200 text-sm flex items-start gap-3';
+        feedback.innerHTML = `
+          <i class="fa-solid fa-lightbulb text-amber-400 text-lg mt-0.5"></i>
+          <div>
+            <div class="font-bold text-amber-300">Fast geschafft – schau noch einmal genau hin:</div>
+            <ul class="list-disc list-inside text-xs text-amber-100/90 mt-1 space-y-1">
+              ${hints.map(h => `<li>${h}</li>`).join('')}
+            </ul>
+          </div>
+        `;
+        nextBtn.disabled = true;
+        nextBtn.className = 'px-5 py-3 rounded-xl font-bold text-sm flex items-center gap-2 transition-all bg-slate-800 text-slate-500 cursor-not-allowed';
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. STATION 2: GASZYLINDER PARTICLE SIMULATION (HTML5 CANVAS)
+    // -------------------------------------------------------------------------
+    const simState = {
+      Q: 0,               // Cumulative Heat in Joules
+      W: 0,               // Cumulative Work in Joules
+      dU: 0,              // dU = Q + W in Joules
+      U0: 1500,           // Base internal energy at T0 = 300 K (5 J/K heat capacity C_V for mock gas)
+      C_V: 5.0,           // Heat capacity of ideal gas in J/K -> 500 J raises T by 100 K
+      T: 300,             // Temperature in Kelvin
+      volumeRatio: 0.55,  // Piston position ratio (0.25 = compressed, 0.85 = expanded)
+      targetVolRatio: 0.55,
+      adiabatic: false,
+      visualEffect: null, // 'heat', 'cool', 'compress', 'expand'
+      effectTimer: 0,
+      particles: []
+    };
+
+    const NUM_PARTICLES = 55;
+    let canvas, ctx;
+
+    function initParticles() {
+      simState.particles = [];
+      for (let i = 0; i < NUM_PARTICLES; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speedFactor = 0.7 + Math.random() * 0.6; // Maxwell-Boltzmann-like spread
+        simState.particles.push({
+          rx: Math.random() * 0.9 + 0.05, // relative x inside chamber [0..1]
+          ry: Math.random() * 0.9 + 0.05, // relative y inside chamber [0..1]
+          vx: Math.cos(angle) * speedFactor,
+          vy: Math.sin(angle) * speedFactor,
+          radius: 4.5
+        });
+      }
+    }
+
+    function updateThermodynamics() {
+      simState.dU = simState.Q + simState.W;
+      // U = U0 + dU, T = T0 + dU / C_V (clamped to min 50 K)
+      const newT = Math.max(50, Math.round(300 + simState.dU / simState.C_V));
+      simState.T = newT;
+
+      // Volume in Liters: 0.55 ratio corresponds to 2.00 L
+      const volLiters = (simState.volumeRatio / 0.55) * 2.0;
+      // Ideal gas law p ~ T / V (at T=300K, V=2.0L -> p = 100 kPa)
+      const pressureKPa = Math.round((simState.T / 300) * (2.0 / volLiters) * 100);
+
+      // Update DOM Telemetry
+      document.getElementById('readout-temp').textContent = `${simState.T} K`;
+      document.getElementById('readout-celsius').textContent = `${simState.T - 273} °C`;
+      document.getElementById('readout-vol').textContent = `${volLiters.toFixed(2).replace('.', ',')} L`;
+      document.getElementById('readout-pressure').textContent = `p = ${pressureKPa} kPa`;
+
+      const formatJ = (val) => (val > 0 ? `+${val} J` : `${val} J`);
+      document.getElementById('readout-du').textContent = formatJ(simState.dU);
+      document.getElementById('val-q').textContent = formatJ(simState.Q);
+      document.getElementById('val-w').textContent = formatJ(simState.W);
+      document.getElementById('val-du').textContent = formatJ(simState.dU);
+
+      // Update Diverging Energy Bars (max range ±1500 J -> 50% width each side)
+      updateDivergingBar('bar-q', simState.Q, 1500);
+      updateDivergingBar('bar-w', simState.W, 1500);
+      updateDivergingBar('bar-du', simState.dU, 1500);
+    }
+
+    function updateDivergingBar(id, value, maxAbs) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const clamped = Math.max(-maxAbs, Math.min(maxAbs, value));
+      const pct = (Math.abs(clamped) / maxAbs) * 50;
+      if (clamped >= 0) {
+        el.style.marginLeft = '50%';
+        el.style.width = `${pct}%`;
+      } else {
+        el.style.marginLeft = `${50 - pct}%`;
+        el.style.width = `${pct}%`;
+      }
+    }
+
+    function toggleAdiabatic() {
+      simState.adiabatic = !simState.adiabatic;
+      const label = document.getElementById('adiabatic-state-label');
+      const wallReadout = document.getElementById('readout-wall');
+      const wallSub = document.getElementById('readout-wall-sub');
+      const wallIcon = document.getElementById('wall-icon');
+      const btnHeatAdd = document.getElementById('btn-heat-add');
+      const btnHeatSub = document.getElementById('btn-heat-sub');
+
+      if (simState.adiabatic) {
+        label.textContent = 'AN';
+        label.className = 'text-amber-400';
+        wallReadout.textContent = 'Adiabatisch';
+        wallReadout.className = 'text-xs sm:text-sm font-bold text-amber-400 mt-1';
+        wallSub.textContent = 'Thermisch isoliert (Q = 0)';
+        wallIcon.className = 'fa-solid fa-shield-halved text-amber-400';
+        btnHeatAdd.classList.add('opacity-40', 'cursor-not-allowed');
+        btnHeatSub.classList.add('opacity-40', 'cursor-not-allowed');
+        setActionBadge('Adiabatische Isolierung aktiv: Kein Wärmeaustausch (Q = 0) möglich!');
+      } else {
+        label.textContent = 'AUS';
+        label.className = 'text-emerald-400';
+        wallReadout.textContent = 'Diatherm';
+        wallReadout.className = 'text-xs sm:text-sm font-bold text-emerald-400 mt-1';
+        wallSub.textContent = 'Wärmeleitend';
+        wallIcon.className = 'fa-solid fa-fire text-orange-400';
+        btnHeatAdd.classList.remove('opacity-40', 'cursor-not-allowed');
+        btnHeatSub.classList.remove('opacity-40', 'cursor-not-allowed');
+        setActionBadge('Diatherme Wand: Wärmeaustausch mit Umgebung möglich.');
+      }
+    }
+
+    function setActionBadge(text) {
+      const badge = document.getElementById('sim-action-badge');
+      if (badge) badge.textContent = text;
+    }
+
+    function applyHeatPulse(joules) {
+      if (simState.adiabatic) {
+        showToast('Zylinder ist adiabatisch isoliert! Es kann keine Wärme Q übertragen werden.', 'warning');
+        return;
+      }
+      if (joules < 0 && simState.T <= 100) {
+        showToast('Minimale Simulationstemperatur erreicht.', 'warning');
+        return;
+      }
+      simState.Q += joules;
+      simState.visualEffect = joules > 0 ? 'heat' : 'cool';
+      simState.effectTimer = 45;
+      setActionBadge(joules > 0
+        ? `Wärmezufuhr: Q = +${joules} J ⇒ Teilchen werden schneller!`
+        : `Wärmeabfuhr: Q = ${joules} J ⇒ Teilchen werden langsamer!`
+      );
+      updateThermodynamics();
+    }
+
+    function applyWorkPulse(joules) {
+      // joules > 0 means compression (volume decreases), joules < 0 means expansion (volume increases)
+      const step = 0.085;
+      if (joules > 0) {
+        if (simState.targetVolRatio <= 0.25) {
+          showToast('Maximale Kompression im Zylinder erreicht!', 'warning');
+          return;
+        }
+        simState.targetVolRatio = Math.max(0.25, simState.targetVolRatio - step);
+        simState.W += joules;
+        simState.visualEffect = 'compress';
+        simState.effectTimer = 45;
+        setActionBadge(`Kompression: W = +${joules} J wird AM Gas verrichtet!`);
+      } else {
+        if (simState.targetVolRatio >= 0.85) {
+          showToast('Maximale Expansion im Zylinder erreicht!', 'warning');
+          return;
+        }
+        if (simState.T <= 100) {
+          showToast('Gas hat zu wenig innere Energie für weitere Expansion.', 'warning');
+          return;
+        }
+        simState.targetVolRatio = Math.min(0.85, simState.targetVolRatio + step);
+        simState.W += joules;
+        simState.visualEffect = 'expand';
+        simState.effectTimer = 45;
+        setActionBadge(`Expansion: Gas verrichtet Arbeit (W = ${joules} J) am Kolben!`);
+      }
+      updateThermodynamics();
+    }
+
+    function resetSimulation() {
+      simState.Q = 0;
+      simState.W = 0;
+      simState.dU = 0;
+      simState.T = 300;
+      simState.volumeRatio = 0.55;
+      simState.targetVolRatio = 0.55;
+      simState.visualEffect = null;
+      simState.effectTimer = 0;
+      if (simState.adiabatic) {
+        toggleAdiabatic();
+      }
+      setActionBadge('Reset abgeschlossen: Ausgangszustand (T = 300 K, ΔU = 0 J)');
+      updateThermodynamics();
+    }
+
+    function resizeCanvas() {
+      canvas = document.getElementById('simCanvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+    }
+
+    function getTemperatureColor(T) {
+      // Map T from 150 K (cyan-blue) -> 300 K (purple-violet) -> 550 K+ (bright orange-red)
+      if (T <= 300) {
+        const t = Math.max(0, (T - 150) / 150);
+        const r = Math.round(56 + t * (168 - 56));
+        const g = Math.round(189 + t * (85 - 189));
+        const b = Math.round(248 + t * (247 - 248));
+        return `rgb(${r}, ${g}, ${b})`;
+      } else {
+        const t = Math.min(1, (T - 300) / 250);
+        const r = Math.round(168 + t * (249 - 168));
+        const g = Math.round(85 + t * (115 - 85));
+        const b = Math.round(247 + t * (22 - 247));
+        return `rgb(${r}, ${g}, ${b})`;
+      }
+    }
+
+    function animateSimulation() {
+      if (canvas && ctx && appState.currentModule === 2) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Smoothly interpolate piston position
+        simState.volumeRatio += (simState.targetVolRatio - simState.volumeRatio) * 0.12;
+        if (simState.effectTimer > 0) simState.effectTimer--;
+
+        // Cylinder geometry
+        const padLeft = 36;
+        const padRight = 24;
+        const padTop = 36;
+        const padBottom = 42;
+        const cylWidth = w - padLeft - padRight;
+        const cylHeight = h - padTop - padBottom;
+        const pistonX = padLeft + cylWidth * simState.volumeRatio;
+        const pistonWidth = 18;
+
+        // 1. Background Thermal Glow inside chamber
+        const gasColor = getTemperatureColor(simState.T);
+        const grad = ctx.createLinearGradient(padLeft, padTop, pistonX, padTop + cylHeight);
+        grad.addColorStop(0, 'rgba(15, 23, 42, 0.9)');
+        grad.addColorStop(1, simState.T > 320 ? 'rgba(249, 115, 22, 0.14)' : (simState.T < 280 ? 'rgba(14, 165, 233, 0.14)' : 'rgba(139, 92, 246, 0.1)'));
+        ctx.fillStyle = grad;
+        ctx.fillRect(padLeft, padTop, pistonX - padLeft, cylHeight);
+
+        // 2. Heat / Cool Visual Indicator underneath cylinder
+        if (simState.effectTimer > 0 && (simState.visualEffect === 'heat' || simState.visualEffect === 'cool')) {
+          const isHeat = simState.visualEffect === 'heat';
+          const alpha = simState.effectTimer / 45;
+          ctx.fillStyle = isHeat ? `rgba(249, 115, 22, ${alpha * 0.85})` : `rgba(56, 189, 248, ${alpha * 0.85})`;
+          const flameCount = 5;
+          const chamberW = pistonX - padLeft;
+          for (let i = 0; i < flameCount; i++) {
+            const fx = padLeft + (chamberW / (flameCount + 1)) * (i + 1);
+            const fy = padTop + cylHeight + 18;
+            ctx.beginPath();
+            if (isHeat) {
+              // Upward heat triangles
+              ctx.moveTo(fx - 7, fy + 8);
+              ctx.lineTo(fx + 7, fy + 8);
+              ctx.lineTo(fx, fy - 6);
+            } else {
+              // Ice crystals / downward arrows
+              ctx.moveTo(fx - 7, fy - 4);
+              ctx.lineTo(fx + 7, fy - 4);
+              ctx.lineTo(fx, fy + 9);
+            }
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+
+        // 3. Update & Draw Gas Particles inside [padLeft .. pistonX]
+        const speedMultiplier = Math.sqrt(simState.T / 300) * 2.4;
+        const chamberInnerW = Math.max(30, pistonX - padLeft);
+
+        simState.particles.forEach(p => {
+          // Convert relative coords to pixels
+          let px = padLeft + p.rx * chamberInnerW;
+          let py = padTop + p.ry * cylHeight;
+
+          px += p.vx * speedMultiplier;
+          py += p.vy * speedMultiplier;
+
+          // Bounce off walls
+          if (px - p.radius < padLeft) {
+            px = padLeft + p.radius;
+            p.vx = Math.abs(p.vx);
+          } else if (px + p.radius > pistonX) {
+            px = pistonX - p.radius;
+            p.vx = -Math.abs(p.vx);
+          }
+
+          if (py - p.radius < padTop) {
+            py = padTop + p.radius;
+            p.vy = Math.abs(p.vy);
+          } else if (py + p.radius > padTop + cylHeight) {
+            py = padTop + cylHeight - p.radius;
+            p.vy = -Math.abs(p.vy);
+          }
+
+          // Store updated relative coords so compression squeezes particles naturally
+          p.rx = Math.max(0.02, Math.min(0.98, (px - padLeft) / chamberInnerW));
+          p.ry = Math.max(0.02, Math.min(0.98, (py - padTop) / cylHeight));
+
+          // Velocity vector tail
+          ctx.strokeStyle = gasColor;
+          ctx.lineWidth = 1.5;
+          ctx.globalAlpha = 0.45;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(px - p.vx * speedMultiplier * 3.2, py - p.vy * speedMultiplier * 3.2);
+          ctx.stroke();
+
+          // Particle circle
+          ctx.globalAlpha = 1.0;
+          ctx.fillStyle = gasColor;
+          ctx.beginPath();
+          ctx.arc(px, py, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // 4. Draw Cylinder Walls (Thick insulation if adiabatic!)
+        ctx.lineWidth = simState.adiabatic ? 7 : 3;
+        ctx.strokeStyle = simState.adiabatic ? '#f59e0b' : '#64748b';
+        ctx.beginPath();
+        // Top wall
+        ctx.moveTo(padLeft + cylWidth, padTop);
+        ctx.lineTo(padLeft, padTop);
+        // Left wall
+        ctx.lineTo(padLeft, padTop + cylHeight);
+        // Bottom wall
+        ctx.lineTo(padLeft + cylWidth, padTop + cylHeight);
+        ctx.stroke();
+
+        // 5. Draw Movable Piston & Rod
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(pistonX, padTop + 1, pistonWidth, cylHeight - 2);
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(pistonX, padTop + 1, pistonWidth, cylHeight - 2);
+
+        // Piston Rod
+        const rodY = padTop + cylHeight / 2 - 5;
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(pistonX + pistonWidth, rodY, (padLeft + cylWidth + 16) - (pistonX + pistonWidth), 10);
+
+        // Force arrow during compression / expansion
+        if (simState.effectTimer > 0 && (simState.visualEffect === 'compress' || simState.visualEffect === 'expand')) {
+          const isComp = simState.visualEffect === 'compress';
+          const arrowX = pistonX + pistonWidth + 24;
+          const arrowY = padTop + cylHeight / 2;
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          if (isComp) {
+            ctx.moveTo(arrowX - 12, arrowY);
+            ctx.lineTo(arrowX + 6, arrowY - 10);
+            ctx.lineTo(arrowX + 6, arrowY + 10);
+          } else {
+            ctx.moveTo(arrowX + 12, arrowY);
+            ctx.lineTo(arrowX - 6, arrowY - 10);
+            ctx.lineTo(arrowX - 6, arrowY + 10);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      requestAnimationFrame(animateSimulation);
+    }
+
+    function verifyExperiment(expNum) {
+      const val = document.getElementById(`exp-q-${expNum}`).value;
+      const badge = document.getElementById(`exp-badge-${expNum}`);
+      const card = document.getElementById(`exp-card-${expNum}`);
+
+      if (!val) return;
+
+      if (val === 'correct') {
+        appState.expCompleted[expNum] = true;
+        badge.textContent = 'Gelöst ✓';
+        badge.className = 'text-xs font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        card.classList.remove('border-slate-700', 'border-rose-500/50');
+        card.classList.add('border-emerald-500/50');
+        showToast(`Experiment ${expNum} erfolgreich ausgewertet!`, 'success');
+      } else {
+        appState.expCompleted[expNum] = false;
+        badge.textContent = 'Nochmals prüfen';
+        badge.className = 'text-xs font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300';
+        card.classList.add('border-rose-500/50');
+        showToast('Das stimmt noch nicht ganz – führe den Versuch links im Zylinder durch!', 'warning');
+      }
+
+      const doneCount = Object.values(appState.expCompleted).filter(Boolean).length;
+      document.getElementById('lab-tasks-progress').textContent = `${doneCount} / 3 erledigt`;
+
+      const nextBtn = document.getElementById('btn-next-2');
+      if (doneCount === 3) {
+        nextBtn.disabled = false;
+        nextBtn.className = 'w-full py-3 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all bg-purple-600 hover:bg-purple-500 text-white shadow-lg cursor-pointer';
+        markModuleCompleted(2);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. STATION 3: VORZEICHEN & 1. HAUPTSATZ HERLEITEN
+    // -------------------------------------------------------------------------
+    function checkStation3() {
+      const s1 = document.getElementById('sign-1').value;
+      const s2 = document.getElementById('sign-2').value;
+      const s3 = document.getElementById('sign-3').value;
+      const s4 = document.getElementById('sign-4').value;
+
+      const eqL = document.getElementById('eq-left').value;
+      const eqM = document.getElementById('eq-mid').value;
+      const eqOp = document.getElementById('eq-op').value;
+      const eqR = document.getElementById('eq-right').value;
+
+      const c1 = document.getElementById('cloze-1').value;
+      const c2 = document.getElementById('cloze-2').value;
+      const c3 = document.getElementById('cloze-3').value;
+      const c4 = document.getElementById('cloze-4').value;
+
+      if (!s1 || !s2 || !s3 || !s4 || !eqL || !eqM || !eqOp || !eqR || !c1 || !c2 || !c3 || !c4) {
+        return;
+      }
+
+      const signsOk = (s1 === 'pos' && s2 === 'neg' && s3 === 'pos' && s4 === 'neg');
+      const eqOk = (eqL === 'dU' && eqM === 'Q' && eqOp === 'plus' && eqR === 'W');
+      const clozeOk = (c1 === 'U' && c2 === 'Q' && c3 === 'W' && c4 === 'energy');
+
+      const fb = document.getElementById('feedback-station-3');
+      const nextBtn = document.getElementById('btn-next-3');
+      fb.classList.remove('hidden');
+
+      if (signsOk && eqOk && clozeOk) {
+        fb.className = 'rounded-xl p-4 border bg-emerald-950/60 border-emerald-500/50 text-emerald-200 text-sm flex items-start gap-3';
+        fb.innerHTML = `
+          <i class="fa-solid fa-award text-emerald-400 text-xl mt-0.5"></i>
+          <div>
+            <div class="font-bold text-emerald-300">Hervorragend! Du hast den 1. Hauptsatz der Thermodynamik hergeleitet!</div>
+            <p class="text-xs text-emerald-100/90 mt-1">
+              Mit <span class="font-mono font-bold">ΔU = Q + W</span> hast du nun das universelle Werkzeug, um beliebige thermische und mechanische Energieumwandlungen zu berechnen. Weiter geht's zur Meister-Challenge!
+            </p>
+          </div>
+        `;
+        nextBtn.disabled = false;
+        nextBtn.className = 'px-5 py-3 rounded-xl font-bold text-sm flex items-center gap-2 transition-all bg-purple-600 hover:bg-purple-500 text-white shadow-lg cursor-pointer';
+        markModuleCompleted(3);
+      } else {
+        let tips = [];
+        if (!signsOk) tips.push('Prüfe die Vorzeichen: Was die innere Energie des Systems erhöht (Wärmezufuhr, Kompression), ist positiv (+); was sie verringert (Wärmeabgabe, Expansion), ist negativ (-).');
+        if (!eqOk) tips.push('Im Gleichungs-Baukasten gilt: Änderung der inneren Energie (ΔU) = Wärme (Q) + Arbeit (W).');
+        if (!clozeOk) tips.push('Überprüfe die Fachbegriffe im Lückentext.');
+
+        fb.className = 'rounded-xl p-4 border bg-amber-950/60 border-amber-500/50 text-amber-200 text-sm flex items-start gap-3';
+        fb.innerHTML = `
+          <i class="fa-solid fa-circle-exclamation text-amber-400 text-lg mt-0.5"></i>
+          <div>
+            <div class="font-bold text-amber-300">Fast komplett – überprüfe noch folgende Punkte:</div>
+            <ul class="list-disc list-inside text-xs text-amber-100/90 mt-1 space-y-1">
+              ${tips.map(t => `<li>${t}</li>`).join('')}
+            </ul>
+          </div>
+        `;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. STATION 4: MEISTER-CHALLENGE & RECHEN-TRANSFER
+    // -------------------------------------------------------------------------
+    const challengesData = [
+      {
+        id: 1,
+        badge: 'Challenge 1 • Energiebilanz & Vorzeichen',
+        badgeColor: 'text-sky-400',
+        title: 'Dampfzylinder in einem Experiment',
+        text: 'Einem Gas in einem Zylinder werden <strong class="text-orange-300">1,8 kJ Wärme</strong> zugeführt. Gleichzeitig dehnt sich das Gas aus und verrichtet dabei <strong class="text-sky-300">650 J Expansionsarbeit</strong> am Kolben. Berechne die Änderung der inneren Energie <span class="font-mono text-purple-300">ΔU</span> in Joule (J).',
+        unit: 'J',
+        expected: 1150,
+        tolerance: 1,
+        hint1: 'Rechne zuerst alle Werte in die Basiseinheit Joule (J) um: 1,8 kJ = 1800 J.',
+        hint2: 'Achte auf das Vorzeichen der Arbeit: Bei Expansion verrichtet das Gas Arbeit nach außen, also ist W = -650 J.',
+        solution: 'Gegeben: Q = +1800 J, W = -650 J (Expansion).<br>Rechnung: ΔU = Q + W = 1800 J + (-650 J) = <strong>+1150 J</strong>.'
+      },
+      {
+        id: 2,
+        badge: 'Challenge 2 • Kombination mit Q = c · m · ΔT',
+        badgeColor: 'text-orange-400',
+        title: 'Tauchsieder + Rührwerk im Kalorimeter',
+        text: 'In einem thermisch ideal isolierten Gefäß (<span class="font-mono">Q_Umgebung = 0</span>) befinden sich <strong class="text-white">500 g Wasser</strong> (<span class="font-mono">c = 4,19 kJ/(kg·K)</span>) bei <strong class="text-white">20,0 °C</strong>. Ein elektrischer Tauchsieder gibt <strong class="text-orange-300">12,57 kJ</strong> thermische Energie ab, während ein mechanisches Rührwerk zusätzlich <strong class="text-sky-300">8,38 kJ</strong> Rührarbeit verrichtet. Welche Endtemperatur <span class="font-mono text-purple-300">ϑ₂</span> (in °C) erreicht das Wasser?',
+        unit: '°C',
+        expected: 30.0,
+        tolerance: 0.15,
+        hint1: 'Berechne zuerst die gesamte Erhöhung der inneren Energie ΔU des Wassers aus beiden Energiebeiträgen (in kJ).',
+        hint2: 'ΔU = 12,57 kJ + 8,38 kJ = 20,95 kJ. Setze nun ΔU = c · m · ΔT ein (mit m = 0,500 kg) und löse nach ΔT auf!',
+        solution: '1) ΔU = 12,57 kJ + 8,38 kJ = 20,95 kJ.<br>2) ΔT = ΔU / (c · m) = 20,95 kJ / (4,19 kJ/(kg·K) · 0,500 kg) = 10,0 K.<br>3) Endtemperatur: ϑ₂ = 20,0 °C + 10,0 °C = <strong>30,0 °C</strong>.'
+      },
+      {
+        id: 3,
+        badge: 'Challenge 3 • Adiabatische Kompression',
+        badgeColor: 'text-purple-400',
+        title: 'Luft in der Fahrradpumpe',
+        text: 'Beim schnellen Pumpen wird die Luft im Zylinder so rasch verdichtet, dass kein Wärmeaustausch mit der Umgebung stattfindet (adiabatisch). Durch das Herunterdrücken des Kolbens erhöht sich die innere Energie der eingeschlossenen Luft um <strong class="text-purple-300">ΔU = +42 J</strong>. Wie groß ist die vom Pumpenkolben an der Luft verrichtete mechanische Arbeit <span class="font-mono text-sky-300">W</span> (in J)?',
+        unit: 'J',
+        expected: 42,
+        tolerance: 0.5,
+        hint1: 'Was bedeutet „adiabatisch“ für den Wert der übertragenen Wärme Q im 1. Hauptsatz?',
+        hint2: 'Bei einem adiabatischen Prozess gilt Q = 0 J. Setze dies in ΔU = Q + W ein.',
+        solution: 'Da der Vorgang adiabatisch abläuft, gilt Q = 0 J.<br>Aus ΔU = Q + W folgt direkt: W = ΔU = <strong>+42 J</strong>.'
+      },
+      {
+        id: 4,
+        badge: 'Challenge 4 • Isotherme Expansion & Transfer',
+        badgeColor: 'text-emerald-400',
+        title: 'Langsame Ausdehnung eines idealen Gases',
+        text: 'Ein ideales Gas in einem Metallzylinder dehnt sich so langsam aus, dass seine Temperatur konstant bleibt (isotherm, <span class="font-mono">ΔT = 0 K</span>). Dabei schiebt das Gas den Kolben zurück und verrichtet <strong class="text-sky-300">340 J</strong> Arbeit an der Umgebung. Welche Wärmemenge <span class="font-mono text-orange-300">Q</span> (in J) muss dem Gas dabei aus der Umgebung zufließen?',
+        unit: 'J',
+        expected: 340,
+        tolerance: 1,
+        hint1: 'Für ein ideales Gas hängt die innere Energie U nur von der Temperatur T ab. Was folgt aus ΔT = 0 K für ΔU?',
+        hint2: 'ΔU = 0 J. Setze ΔU = 0 und W = -340 J (Expansion!) in 0 = Q + W ein.',
+        solution: 'Isotherm (ideales Gas) ⇒ ΔU = 0 J.<br>Da das Gas expandiert, ist W = -340 J.<br>0 J = Q + (-340 J) ⇒ Q = <strong>+340 J</strong> (muss als Wärme zugeführt werden).'
+      }
+    ];
+
+    function renderChallenges() {
+      const container = document.getElementById('challenges-container');
+      container.innerHTML = challengesData.map(ch => `
+        <div id="ch-card-${ch.id}" class="bg-slate-900/85 border border-slate-700 rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase ${ch.badgeColor}">${ch.badge}</span>
+              <span id="ch-status-${ch.id}" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-400">Offen</span>
+            </div>
+            <h3 class="text-base font-bold text-white">${ch.title}</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${ch.text}</p>
+          </div>
+
+          <div class="space-y-3 pt-2 border-t border-slate-800">
+            <!-- Input Row -->
+            <div class="flex items-center gap-2">
+              <div class="relative flex-1">
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  id="ch-input-${ch.id}"
+                  placeholder="Wert (mit Vorzeichen)"
+                  onkeydown="if(event.key==='Enter') checkChallenge(${ch.id})"
+                  class="w-full bg-slate-800 border border-slate-600 rounded-xl pl-3.5 pr-12 py-2.5 font-mono text-sm text-white focus:outline-none focus:border-purple-500"
+                />
+                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 font-mono text-xs font-bold text-slate-400">${ch.unit}</span>
+              </div>
+              <button onclick="checkChallenge(${ch.id})" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 active:scale-95 text-white font-bold text-xs transition shrink-0">
+                Prüfen
+              </button>
+            </div>
+
+            <!-- Hint Buttons -->
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="toggleHint(${ch.id}, 1)" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+                <i class="fa-regular fa-lightbulb mr-1"></i> Tipp 1
+              </button>
+              <button onclick="toggleHint(${ch.id}, 2)" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+                <i class="fa-solid fa-lightbulb mr-1"></i> Tipp 2
+              </button>
+              <button onclick="toggleSolution(${ch.id})" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition ml-auto">
+                Musterlösung
+              </button>
+            </div>
+
+            <!-- Collapsible Hint & Solution Boxes -->
+            <div id="ch-hint1-${ch.id}" class="hidden text-xs bg-amber-950/40 border border-amber-500/30 text-amber-200 rounded-lg p-2.5">
+              <strong>Tipp 1:</strong> ${ch.hint1}
+            </div>
+            <div id="ch-hint2-${ch.id}" class="hidden text-xs bg-amber-950/60 border border-amber-500/40 text-amber-100 rounded-lg p-2.5">
+              <strong>Tipp 2:</strong> ${ch.hint2}
+            </div>
+            <div id="ch-sol-${ch.id}" class="hidden text-xs bg-slate-950 border border-slate-700 text-slate-300 rounded-lg p-3 leading-relaxed">
+              <div class="font-bold text-emerald-400 mb-1">Lösungsweg:</div>
+              ${ch.solution}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleHint(id, level) {
+      const el = document.getElementById(`ch-hint${level}-${id}`);
+      if (el) el.classList.toggle('hidden');
+    }
+
+    function toggleSolution(id) {
+      const el = document.getElementById(`ch-sol-${id}`);
+      if (el) el.classList.toggle('hidden');
+    }
+
+    function checkChallenge(id) {
+      const ch = challengesData.find(c => c.id === id);
+      const raw = document.getElementById(`ch-input-${id}`).value.trim().replace(',', '.').replace('+', '');
+      const parsed = parseFloat(raw);
+
+      if (isNaN(parsed)) {
+        showToast('Bitte gib einen gültigen Zahlenwert ein (z. B. 1150 oder 30,0).', 'warning');
+        return;
+      }
+
+      const statusEl = document.getElementById(`ch-status-${id}`);
+      const cardEl = document.getElementById(`ch-card-${id}`);
+
+      if (Math.abs(parsed - ch.expected) <= ch.tolerance) {
+        appState.challengesSolved[id] = true;
+        statusEl.textContent = 'Richtig ✓';
+        statusEl.className = 'text-xs font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        cardEl.classList.remove('border-slate-700', 'border-rose-500/50');
+        cardEl.classList.add('border-emerald-500/60');
+        document.getElementById(`ch-sol-${id}`).classList.remove('hidden');
+        showToast(`Challenge ${id} richtig gelöst!`, 'success');
+      } else {
+        statusEl.textContent = 'Prüfen';
+        statusEl.className = 'text-xs font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300';
+        cardEl.classList.add('border-rose-500/50');
+        if (Math.abs(parsed + ch.expected) <= ch.tolerance) {
+          showToast('Der Betrag stimmt, aber das Vorzeichen ist verkehrt! Nutze Tipp 2.', 'warning');
+        } else {
+          showToast('Noch nicht ganz richtig. Schau dir Tipp 1 oder Tipp 2 an!', 'error');
+        }
+      }
+
+      const solvedCount = Object.values(appState.challengesSolved).filter(Boolean).length;
+      document.getElementById('challenge-score').textContent = `${solvedCount} / 4`;
+
+      if (solvedCount >= 3) {
+        document.getElementById('final-summary-card').classList.remove('hidden');
+        markModuleCompleted(4);
+      }
+    }
+
+    function copySummaryToClipboard() {
+      const summaryText = `DER 1. HAUPTSATZ DER THERMODYNAMIK (Merkblatt Physik Kl. 10)
+=================================================================
+Formel (Physik-Konvention): ΔU = Q + W
+
+- ΔU: Änderung der inneren Energie (Zustandsgröße)
+- Q: Übertragene Wärme (Q > 0: Wärmezufuhr; Q < 0: Wärmeabgabe)
+- W: Verrichtete mechanische Arbeit (W > 0: Kompression / Arbeit AM System; W < 0: Expansion / Arbeit VOM System)
+
+Spezialfälle:
+1. Isochor (ΔV = 0 ⇒ W = 0): ΔU = Q = c · m · ΔT
+2. Adiabatisch (isoliert ⇒ Q = 0): ΔU = W
+3. Isotherm (ideales Gas, ΔT = 0 ⇒ ΔU = 0): Q = -W`;
+
+      const textarea = document.createElement('textarea');
+      textarea.value = summaryText;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Merkblatt-Zusammenfassung in die Zwischenablage kopiert!', 'success');
+      } catch (e) {
+        showToast('Kopieren fehlgeschlagen – bitte markiere den Text manuell.', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. INITIALIZATION ON WINDOW LOAD
+    // -------------------------------------------------------------------------
+    window.addEventListener('resize', () => {
+      if (appState.currentModule === 2) {
+        resizeCanvas();
+      }
+    });
+
+    window.onload = function () {
+      initParticles();
+      updateThermodynamics();
+      renderChallenges();
+      resizeCanvas();
+      animateSimulation();
+    };
+  </script>
+</body>
+</html>
